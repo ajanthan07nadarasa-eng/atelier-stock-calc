@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Stock Calc</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" data-ready="false" data-mode="normal">
+
+<header>
+  <h1>Atelier Stock Calc <span id="app-version-header" class="version"></span></h1>
+  <div id="demo-banner" class="banner banner-info" hidden>Données de démonstration — savonnerie fictive. Ces données ne sont pas les vôtres. Pour démarrer votre propre atelier : Paramètres, puis « Effacer toutes les données ».</div>
+  <div id="storage-banner" class="banner banner-error" role="alert" hidden></div>
+  <div id="backup-reminder" class="banner banner-warn" hidden>
+    <span id="backup-reminder-text"></span>
+    <button type="button" id="btn-backup-now">Exporter une sauvegarde JSON</button>
+    <button type="button" id="btn-backup-later">Plus tard</button>
+  </div>
+</header>
+
+<nav id="main-nav" aria-label="Sections">
+  <button type="button" data-nav="dashboard">Tableau de bord</button>
+  <button type="button" data-nav="materials">Matières premières</button>
+  <button type="button" data-nav="products">Produits et recettes</button>
+  <button type="button" data-nav="production">Production</button>
+  <button type="button" data-nav="sales">Ventes</button>
+  <button type="button" data-nav="history">Historique</button>
+  <button type="button" data-nav="data">Import et export</button>
+  <button type="button" data-nav="settings">Paramètres</button>
+</nav>
+
+<div id="message-area" hidden>
+  <span id="message-text"></span>
+  <button type="button" id="message-close" aria-label="Fermer le message">Fermer</button>
+</div>
+
+<div id="recovery-panel" class="panel" hidden>
+  <h2>Données illisibles</h2>
+  <p id="recovery-message"></p>
+  <p><button type="button" id="btn-recovery-download">Télécharger les données illisibles</button></p>
+  <p>
+    <label for="input-recovery-import">Importer une sauvegarde JSON</label>
+    <input type="file" id="input-recovery-import" accept=".json,application/json">
+  </p>
+  <ul id="recovery-import-errors" class="error-list"></ul>
+  <p><button type="button" id="btn-recovery-reset">Repartir d'un atelier vide</button></p>
+</div>
+
+<div id="conflict-panel" class="panel" hidden>
+  <h2>Données modifiées ailleurs</h2>
+  <p id="conflict-message"></p>
+  <p><button type="button" id="btn-reload">Recharger la page</button></p>
+</div>
+
+<main>
+
+<!-- 1. Tableau de bord -->
+<section id="section-dashboard" aria-labelledby="h-dashboard">
+  <h2 id="h-dashboard">Tableau de bord</h2>
+  <p data-empty="dashboard" hidden>Aucune donnée pour l'instant. Ajoutez votre première matière première, ou chargez l'atelier de démonstration pour découvrir l'application.</p>
+  <p><button type="button" id="btn-load-demo">Charger un atelier de démonstration</button></p>
+  <div class="kpis">
+    <div class="kpi"><span class="kpi-label">Matières premières</span><strong id="kpi-material-count">0</strong></div>
+    <div class="kpi"><span class="kpi-label">Produits</span><strong id="kpi-product-count">0</strong></div>
+    <div class="kpi"><span class="kpi-label">Matières en stock bas</span><strong id="kpi-low-count">0</strong></div>
+    <div class="kpi"><span class="kpi-label">Matières épuisées</span><strong id="kpi-out-count">0</strong></div>
+    <div class="kpi"><span class="kpi-label">Valeur du stock de matières</span><strong id="kpi-material-stock-value">—</strong></div>
+    <div class="kpi"><span class="kpi-label">Valeur du stock de produits finis</span><strong id="kpi-product-stock-value">—</strong><small>au coût de revient actuel</small></div>
+    <div class="kpi"><span class="kpi-label">Dernière sauvegarde JSON</span><strong id="kpi-last-backup" class="kpi-small">jamais</strong></div>
+  </div>
+  <h3>Alertes de stock</h3>
+  <p data-empty="alerts" hidden>Aucune alerte : aucun stock n'est bas ni épuisé.</p>
+  <div class="table-wrap">
+    <table id="alerts-table">
+      <thead><tr><th scope="col">Matière</th><th scope="col">Catégorie</th><th scope="col" class="num">Stock</th><th scope="col" class="num">Seuil</th><th scope="col" class="num">Écart au seuil</th><th scope="col">État</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <h3>Capacité de production</h3>
+  <div class="table-wrap">
+    <table id="capacity-table">
+      <thead><tr><th scope="col">Produit</th><th scope="col" class="num">Stock</th><th scope="col" class="num">Quantité fabricable</th><th scope="col">Matière(s) limitante(s)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 2. Matières premières -->
+<section id="section-materials" aria-labelledby="h-materials" hidden>
+  <h2 id="h-materials">Matières premières</h2>
+  <p><button type="button" id="btn-add-material">Ajouter une matière</button></p>
+  <div class="filters">
+    <label for="materials-filter">Rechercher (nom ou catégorie)</label>
+    <input type="text" id="materials-filter" maxlength="80" autocomplete="off">
+    <label for="materials-status-filter">État</label>
+    <select id="materials-status-filter">
+      <option value="all">Tous</option>
+      <option value="low">Stock bas</option>
+      <option value="out">Épuisé</option>
+    </select>
+  </div>
+  <p data-empty="materials" hidden>Aucune matière première. Ajoutez votre première matière.</p>
+  <p data-empty="filter" hidden>Aucun résultat pour ce filtre.</p>
+  <div class="table-wrap">
+    <table id="materials-table">
+      <thead><tr><th scope="col">Nom</th><th scope="col">Catégorie</th><th scope="col" class="num">Stock</th><th scope="col" class="num">Seuil</th><th scope="col" class="num">Coût unitaire</th><th scope="col" class="num">Valeur du stock</th><th scope="col">État</th><th scope="col">Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 3. Produits et recettes -->
+<section id="section-products" aria-labelledby="h-products" hidden>
+  <h2 id="h-products">Produits et recettes</h2>
+  <p><button type="button" id="btn-add-product">Ajouter un produit</button></p>
+  <p data-empty="products-no-material" hidden>Créez d'abord une matière première : une recette en a besoin.</p>
+  <p data-empty="products" hidden>Aucun produit. Créez votre premier produit et sa recette.</p>
+  <div class="table-wrap">
+    <table id="products-table">
+      <thead><tr><th scope="col">Nom</th><th scope="col" class="num">Stock</th><th scope="col" class="num">Coût matière</th><th scope="col" class="num">Coût de revient</th><th scope="col" class="num" id="th-suggested">Prix conseillé</th><th scope="col" class="num">Prix de vente HT</th><th scope="col" class="num">Marge brute</th><th scope="col" class="num">Taux de marge</th><th scope="col" class="num">Taux de marque</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="notice">Calculs théoriques. Ils n'intègrent pas automatiquement la TVA, les commissions de plateforme, les frais fixes ni les autres charges non renseignées.</p>
+</section>
+
+<!-- 4. Production -->
+<section id="section-production" aria-labelledby="h-production" hidden>
+  <h2 id="h-production">Production</h2>
+  <p data-empty="production" hidden>Aucun produit à fabriquer. Créez d'abord un produit et sa recette.</p>
+  <form id="production-form" novalidate>
+    <div class="field">
+      <label for="production-product">Produit à fabriquer (obligatoire)</label>
+      <select id="production-product"></select>
+      <div class="field-error" data-error-for="production-product"></div>
+    </div>
+    <div class="field">
+      <label for="production-qty">Quantité à produire (obligatoire)</label>
+      <input type="text" inputmode="decimal" id="production-qty" autocomplete="off">
+      <div class="field-error" data-error-for="production-qty"></div>
+    </div>
+    <div class="field">
+      <label for="production-note">Note</label>
+      <input type="text" id="production-note" maxlength="200" autocomplete="off">
+      <div class="field-error" data-error-for="production-note"></div>
+    </div>
+    <div class="field-error" data-error-for="production-form"></div>
+    <p id="production-max"></p>
+    <h3>Simulation</h3>
+    <div class="table-wrap">
+      <table id="production-simulation">
+        <thead><tr><th scope="col">Matière</th><th scope="col" class="num">Besoin</th><th scope="col" class="num">Disponible</th><th scope="col" class="num">Manque</th><th scope="col" class="num">Stock après</th><th scope="col">État après</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p><button type="submit" id="production-submit">Enregistrer la production</button></p>
+  </form>
+  <h3>Dernières productions</h3>
+  <ul id="production-recent" class="plain-list"></ul>
+</section>
+
+<!-- 5. Ventes -->
+<section id="section-sales" aria-labelledby="h-sales" hidden>
+  <h2 id="h-sales">Ventes</h2>
+  <p data-empty="sales" hidden>Aucun produit à vendre. Créez d'abord un produit, puis enregistrez une production.</p>
+  <p>Une vente retire uniquement des produits finis du stock. Les matières premières ont déjà été décomptées lors de la production.</p>
+  <form id="sale-form" novalidate>
+    <div class="field">
+      <label for="sale-product">Produit vendu (obligatoire)</label>
+      <select id="sale-product"></select>
+      <div class="field-error" data-error-for="sale-product"></div>
+    </div>
+    <p id="sale-available"></p>
+    <div class="field">
+      <label for="sale-qty">Quantité vendue (obligatoire)</label>
+      <input type="text" inputmode="decimal" id="sale-qty" autocomplete="off">
+      <div class="field-error" data-error-for="sale-qty"></div>
+    </div>
+    <div class="field">
+      <label for="sale-note">Note</label>
+      <input type="text" id="sale-note" maxlength="200" autocomplete="off">
+      <div class="field-error" data-error-for="sale-note"></div>
+    </div>
+    <div class="field-error" data-error-for="sale-form"></div>
+    <p><button type="submit" id="sale-submit">Enregistrer la vente</button></p>
+  </form>
+  <h3>Dernières ventes</h3>
+  <ul id="sales-recent" class="plain-list"></ul>
+</section>
+
+<!-- 6. Historique -->
+<section id="section-history" aria-labelledby="h-history" hidden>
+  <h2 id="h-history">Historique</h2>
+  <div class="filters">
+    <label for="history-filter-type">Nature</label>
+    <select id="history-filter-type">
+      <option value="all">Tous</option>
+      <option value="production">Production</option>
+      <option value="sale">Vente</option>
+      <option value="adjustment">Ajustement</option>
+    </select>
+    <label for="history-filter-text">Élément contenant</label>
+    <input type="text" id="history-filter-text" maxlength="80" autocomplete="off">
+  </div>
+  <p id="history-count"></p>
+  <p data-empty="history" hidden>Aucun mouvement enregistré.</p>
+  <p data-empty="history-filter" hidden>Aucun résultat pour ce filtre.</p>
+  <div class="table-wrap">
+    <table id="history-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Nature</th><th scope="col">Élément</th><th scope="col" class="num">Variation</th><th scope="col" class="num">Stock avant</th><th scope="col" class="num">Stock après</th><th scope="col">Note</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p><button type="button" id="btn-history-more" hidden>Afficher plus</button></p>
+  <p><button type="button" id="btn-purge-history">Purger l'historique ancien…</button></p>
+</section>
+
+<!-- 7. Import et export -->
+<section id="section-data" aria-labelledby="h-data" hidden>
+  <h2 id="h-data">Import et export</h2>
+  <p class="notice">Vos données sont enregistrées uniquement dans ce navigateur, sur cet appareil. Elles peuvent être perdues si vous effacez les données de navigation, utilisez la navigation privée, changez de navigateur ou déplacez le dossier de l'application. Exportez régulièrement une sauvegarde JSON (section « Import et export »).</p>
+  <p id="last-backup"></p>
+  <h3>Sauvegarde JSON</h3>
+  <p><button type="button" id="btn-export-json">Exporter une sauvegarde JSON</button></p>
+  <p>
+    <label for="input-import-json">Importer une sauvegarde JSON</label>
+    <input type="file" id="input-import-json" accept=".json,application/json">
+  </p>
+  <p>L'import remplace toutes les données actuelles ; il n'existe pas de fusion.</p>
+  <ul id="import-errors" class="error-list"></ul>
+  <h3>Export vers un tableur (CSV)</h3>
+  <p><button type="button" id="btn-export-csv-inventory">Exporter l'inventaire des matières (CSV)</button></p>
+  <p><button type="button" id="btn-export-csv-alerts">Exporter la liste des alertes (CSV)</button></p>
+  <p>Les fichiers CSV sont destinés à un tableur et ne peuvent pas être réimportés.</p>
+</section>
+
+<!-- 8. Paramètres -->
+<section id="section-settings" aria-labelledby="h-settings" hidden>
+  <h2 id="h-settings">Paramètres</h2>
+  <form id="settings-form" novalidate>
+    <div class="field">
+      <label for="setting-target-margin">Taux de marque cible, en % (obligatoire)</label>
+      <input type="text" inputmode="decimal" id="setting-target-margin" autocomplete="off">
+      <div class="field-error" data-error-for="setting-target-margin"></div>
+    </div>
+    <div class="field-error" data-error-for="settings-form"></div>
+    <p class="help">Prix de vente conseillé = coût de revient ÷ (1 − taux de marque cible ÷ 100). Valeurs acceptées : de 0 à 99.</p>
+    <p class="help">Taux de marge = marge brute ÷ coût de revient. Taux de marque = marge brute ÷ prix de vente. Exemple : coût de revient 5 €, prix de vente 8 € : marge brute 3 €, taux de marge 60 %, taux de marque 37,5 %.</p>
+    <p class="notice">Calculs théoriques. Ils n'intègrent pas automatiquement la TVA, les commissions de plateforme, les frais fixes ni les autres charges non renseignées.</p>
+    <p><button type="submit" id="settings-submit">Enregistrer</button></p>
+  </form>
+  <h3>Effacer les données</h3>
+  <p><button type="button" id="btn-reset-all">Effacer toutes les données</button></p>
+  <p id="about-version"></p>
+</section>
+
+</main>
+
+<footer>
+  <p id="storage-notice">Vos données sont enregistrées uniquement dans ce navigateur, sur cet appareil. Elles peuvent être perdues si vous effacez les données de navigation, utilisez la navigation privée, changez de navigateur ou déplacez le dossier de l'application. Exportez régulièrement une sauvegarde JSON (section « Import et export »).</p>
+  <p>Aucune donnée n'est transmise.</p>
+</footer>
+
+<!-- Dialogues -->
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-message"></p>
+  <div class="dialog-actions">
+    <button type="button" id="confirm-cancel">Annuler</button>
+    <button type="button" id="confirm-accept"></button>
+  </div>
+</dialog>
+
+<dialog id="dialog-material" aria-labelledby="material-dialog-title">
+  <form id="material-form" novalidate>
+    <h2 id="material-dialog-title">Matière première</h2>
+    <div class="field">
+      <label for="material-name">Nom (obligatoire)</label>
+      <input type="text" id="material-name" maxlength="80" autocomplete="off">
+      <div class="field-error" data-error-for="material-name"></div>
+    </div>
+    <div class="field">
+      <label for="material-category">Catégorie</label>
+      <input type="text" id="material-category" maxlength="40" list="category-list" autocomplete="off">
+      <datalist id="category-list"></datalist>
+      <div class="field-error" data-error-for="material-category"></div>
+    </div>
+    <div class="field">
+      <label for="material-unit">Unité de mesure (obligatoire)</label>
+      <select id="material-unit">
+        <option value="kg">kg</option>
+        <option value="g">g</option>
+        <option value="L">L</option>
+        <option value="mL">mL</option>
+        <option value="unit">unité</option>
+      </select>
+      <div class="help" id="material-unit-help" hidden>L'unité ne peut plus être modifiée. Dans une recette, vous pouvez saisir les quantités dans une autre unité de la même famille (par exemple en g pour une matière en kg).</div>
+      <div class="field-error" data-error-for="material-unit"></div>
+    </div>
+    <div class="field">
+      <label for="material-unit-cost">Coût d'achat par unité, en € (obligatoire) <span id="material-unit-hint"></span></label>
+      <input type="text" inputmode="decimal" id="material-unit-cost" autocomplete="off">
+      <div class="field-error" data-error-for="material-unit-cost"></div>
+    </div>
+    <div class="field" id="material-stock-field">
+      <label for="material-stock-qty">Quantité en stock (obligatoire)</label>
+      <input type="text" inputmode="decimal" id="material-stock-qty" autocomplete="off">
+      <div class="field-error" data-error-for="material-stock-qty"></div>
+    </div>
+    <div class="field" id="material-stock-readonly" hidden>
+      <p>Stock actuel : <strong id="material-stock-current"></strong></p>
+      <p class="help">Pour modifier le stock, utilisez « Ajuster le stock ».</p>
+    </div>
+    <div class="field">
+      <label for="material-alert-threshold">Seuil d'alerte (obligatoire)</label>
+      <input type="text" inputmode="decimal" id="material-alert-threshold" autocomplete="off">
+      <div class="help">0 = pas d'alerte de stock bas</div>
+      <div class="field-error" data-error-for="material-alert-threshold"></div>
+    </div>
+    <p id="material-dates" class="help" hidden></p>
+    <div class="field-error" data-error-for="material-form"></div>
+    <div class="dialog-actions">
+      <button type="button" id="material-cancel">Annuler</button>
+      <button type="submit" id="material-submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-adjust" aria-labelledby="adjust-dialog-title">
+  <form id="adjust-form" novalidate>
+    <h2 id="adjust-dialog-title">Ajuster le stock</h2>
+    <p id="adjust-target-name"></p>
+    <div class="field">
+      <label for="adjust-mode">Type d'ajustement</label>
+      <select id="adjust-mode">
+        <option value="add">Ajouter (réception, entrée)</option>
+        <option value="remove">Retirer (perte, casse, sortie)</option>
+        <option value="set">Définir la quantité réelle (inventaire)</option>
+      </select>
+      <div class="field-error" data-error-for="adjust-mode"></div>
+    </div>
+    <div class="field">
+      <label for="adjust-qty">Quantité (obligatoire)</label>
+      <input type="text" inputmode="decimal" id="adjust-qty" autocomplete="off">
+      <div class="field-error" data-error-for="adjust-qty"></div>
+    </div>
+    <div class="field">
+      <label for="adjust-note">Note</label>
+      <input type="text" id="adjust-note" maxlength="200" autocomplete="off">
+      <div class="field-error" data-error-for="adjust-note"></div>
+    </div>
+    <p id="adjust-preview"></p>
+    <div class="field-error" data-error-for="adjust-form"></div>
+    <div class="dialog-actions">
+      <button type="button" id="adjust-cancel">Annuler</button>
+      <button type="submit" id="adjust-submit">Enregistrer l'ajustement</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-product" aria-labelledby="product-dialog-title">
+  <form id="product-form" novalidate>
+    <h2 id="product-dialog-title">Produit</h2>
+    <div class="field">
+      <label for="product-name">Nom (obligatoire)</label>
+      <input type="text" id="product-name" maxlength="80" autocomplete="off">
+      <div class="field-error" data-error-for="product-name"></div>
+    </div>
+    <div class="field">
+      <label for="product-description">Description</label>
+      <input type="text" id="product-description" maxlength="300" autocomplete="off">
+      <div class="field-error" data-error-for="product-description"></div>
+    </div>
+    <fieldset class="field">
+      <legend>Recette (obligatoire) : quantités pour une unité fabriquée</legend>
+      <div id="recipe-lines"></div>
+      <div class="field-error" data-error-for="recipe-lines"></div>
+      <p><button type="button" id="btn-add-recipe-line">Ajouter une matière</button></p>
+    </fieldset>
+    <div class="field">
+      <label for="product-labor-cost">Coût de main-d'œuvre par unité, en €</label>
+      <input type="text" inputmode="decimal" id="product-labor-cost" autocomplete="off">
+      <div class="field-error" data-error-for="product-labor-cost"></div>
+    </div>
+    <div class="field">
+      <label for="product-packaging-cost">Coût d'emballage par unité, en €</label>
+      <input type="text" inputmode="decimal" id="product-packaging-cost" autocomplete="off">
+      <div class="field-error" data-error-for="product-packaging-cost"></div>
+    </div>
+    <div class="field">
+      <label for="product-selling-price">Prix de vente HT par unité, en €</label>
+      <input type="text" inputmode="decimal" id="product-selling-price" autocomplete="off">
+      <div class="help">Facultatif ; laissé vide = non renseigné.</div>
+      <div class="field-error" data-error-for="product-selling-price"></div>
+    </div>
+    <div class="field" id="product-stock-field">
+      <label for="product-stock-qty">Quantité en stock</label>
+      <input type="text" inputmode="numeric" id="product-stock-qty" autocomplete="off">
+      <div class="field-error" data-error-for="product-stock-qty"></div>
+    </div>
+    <div id="product-costing-preview" class="preview" aria-live="polite"></div>
+    <p class="notice">Calculs théoriques. Ils n'intègrent pas automatiquement la TVA, les commissions de plateforme, les frais fixes ni les autres charges non renseignées.</p>
+    <div class="field-error" data-error-for="product-form"></div>
+    <div class="dialog-actions">
+      <button type="button" id="product-cancel">Annuler</button>
+      <button type="submit" id="product-submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-costing" aria-labelledby="costing-title">
+  <h2 id="costing-title">Fiche de coût</h2>
+  <div id="costing-body"></div>
+  <p class="help">Taux de marge = marge brute ÷ coût de revient. Taux de marque = marge brute ÷ prix de vente.</p>
+  <p class="notice">Calculs théoriques. Ils n'intègrent pas automatiquement la TVA, les commissions de plateforme, les frais fixes ni les autres charges non renseignées.</p>
+  <div class="dialog-actions"><button type="button" id="costing-close">Fermer</button></div>
+</dialog>
+
+<dialog id="dialog-purge" aria-labelledby="purge-title">
+  <form id="purge-form" novalidate>
+    <h2 id="purge-title">Purger l'historique ancien</h2>
+    <p>Pensez à exporter d'abord une sauvegarde JSON (section « Import et export »).</p>
+    <div class="field">
+      <label for="purge-date">Supprimer les mouvements antérieurs au (obligatoire)</label>
+      <input type="date" id="purge-date">
+      <div class="field-error" data-error-for="purge-date"></div>
+    </div>
+    <p>Mouvements concernés : <strong id="purge-count">0</strong></p>
+    <div class="field-error" data-error-for="purge-form"></div>
+    <div class="dialog-actions">
+      <button type="button" id="purge-cancel">Annuler</button>
+      <button type="submit" id="purge-submit">Purger</button>
+    </div>
+  </form>
+</dialog>
+
+</div>
+<noscript>Atelier Stock Calc a besoin de JavaScript pour fonctionner.</noscript>
+<script src="core.js"></script>
+<script src="demo-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

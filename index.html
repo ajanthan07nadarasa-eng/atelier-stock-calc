@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Atelier Stock Calc — coût de revient matière et suivi de stock hors ligne</title>
+<meta name="description" content="Calculateur hors ligne de coût de revient matière, de suivi de stock et d'alertes de seuil bas pour petits ateliers et micro-vendeurs. Aucun compte, aucune installation, données conservées dans votre navigateur.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#haut">Atelier Stock Calc</a>
+    <nav aria-label="Navigation de la page">
+      <ul class="nav-list">
+        <li><a href="#fonctionnalites">Fonctionnalités</a></li>
+        <li><a href="#apercu">Aperçu</a></li>
+        <li><a href="#donnees">Vos données</a></li>
+        <li><a href="#limites">Limites</a></li>
+        <li><a href="#telecharger">Télécharger</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+
+<section class="hero" id="haut" aria-labelledby="titre-principal">
+  <div class="wrap hero-inner">
+    <div class="hero-text">
+      <p class="eyebrow">Version 1.0.0 · Application à ouvrir dans le navigateur</p>
+      <h1 id="titre-principal">Connaître le coût de revient de vos produits et ne plus tomber à court de matière</h1>
+      <p class="lead">Atelier Stock Calc calcule le coût de revient matière de vos recettes, suit le stock de vos matières premières et de vos produits finis, et vous signale les matières qui passent sous leur seuil d'alerte. Il fonctionne entièrement hors ligne, sans compte ni installation.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="downloads/atelier-stock-calc-v1.0.0.zip" download>Télécharger <span class="btn-sub">ZIP · v1.0.0</span></a>
+        <a class="btn btn-secondary" href="app/index.html">Essayer la démo</a>
+      </div>
+      <p class="price-note">Prix libre : 0 € minimum, 9 € suggérés.</p>
+      <ul class="facts" aria-label="En bref">
+        <li>100 % hors ligne</li>
+        <li>Aucun compte</li>
+        <li>Aucune installation</li>
+        <li>Données conservées dans votre navigateur</li>
+      </ul>
+    </div>
+    <figure class="hero-figure">
+      <img src="assets/apercu-tableau-de-bord.png" width="1200" height="972"
+           alt="Tableau de bord d'Atelier Stock Calc avec l'atelier de démonstration : 8 matières premières, 4 produits, 2 matières en stock bas, 1 matière épuisée, valeur du stock de matières 170,05 euros, tableau des alertes de stock et tableau de capacité de production.">
+      <figcaption>Tableau de bord, chargé avec l'atelier de démonstration (savonnerie fictive).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="titre-probleme">
+  <div class="wrap narrow">
+    <h2 id="titre-probleme">Le problème</h2>
+    <p>Dans un petit atelier — savonnerie, bougies, cosmétiques maison, fabrication artisanale — ou chez un micro-vendeur, les mêmes questions reviennent :</p>
+    <ul class="checklist">
+      <li><strong>Combien me coûte vraiment ce produit ?</strong> La recette mélange des kilogrammes, des grammes, des millilitres et des unités, et le prix des matières change.</li>
+      <li><strong>Mon prix de vente couvre-t-il mes coûts ?</strong> Taux de marge et taux de marque se confondent facilement.</li>
+      <li><strong>Qu'est-ce qu'il me reste en stock ?</strong> Chaque fabrication consomme plusieurs matières, chaque vente retire des produits finis.</li>
+      <li><strong>Quelle matière va manquer ?</strong> On s'en aperçoit souvent au moment de produire.</li>
+    </ul>
+    <p>Atelier Stock Calc répond à ces questions pour une personne, sur un appareil, avec quelques dizaines à quelques centaines de références.</p>
+  </div>
+</section>
+
+<section class="section section-alt" id="fonctionnalites" aria-labelledby="titre-fonctionnalites">
+  <div class="wrap">
+    <h2 id="titre-fonctionnalites">Fonctionnalités</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>Coût de revient</h3>
+        <p>Coût matière calculé à partir de la recette, plus main-d'œuvre et emballage. Prix de vente conseillé selon un taux de marque cible (40 % par défaut, réglable de 0 à 99 %), marge brute, taux de marge et taux de marque. Le statut indique un produit vendu à perte, sous le prix conseillé ou à l'objectif.</p>
+      </article>
+      <article class="card">
+        <h3>Recettes et unités</h3>
+        <p>Recette pour une unité fabriquée, de 1 à 30 matières. Quantités saisies dans une unité de la même famille que la matière : grammes pour une matière suivie en kilogrammes, millilitres pour des litres. Aperçu des coûts pendant la saisie.</p>
+      </article>
+      <article class="card">
+        <h3>Stock et mouvements</h3>
+        <p>Une production consomme les matières de la recette et ajoute les produits finis ; elle est refusée en entier si une matière manque. Une vente retire des produits finis. Ajustements pour les réceptions, pertes et inventaires. Chaque mouvement est tracé dans l'historique, avec le stock avant et après.</p>
+      </article>
+      <article class="card">
+        <h3>Alertes de seuil bas</h3>
+        <p>Chaque matière a un seuil d'alerte : « Stock bas » quand le stock atteint ou passe sous ce seuil, « Épuisé » à zéro. Le tableau de bord liste les matières en alerte et indique, pour chaque produit, la quantité encore fabricable et la matière qui limite.</p>
+      </article>
+      <article class="card">
+        <h3>Simulation de production</h3>
+        <p>Avant d'enregistrer une production : besoin, disponible, manque et stock après pour chaque matière, avec la quantité maximale fabricable avec le stock actuel.</p>
+      </article>
+      <article class="card">
+        <h3>Sauvegarde et exports</h3>
+        <p>Sauvegarde complète au format JSON, réimportable. Rappel de sauvegarde après 20 modifications ou 7 jours. Export CSV de l'inventaire des matières et de la liste des alertes, lisible dans un tableur (séparateur point-virgule, virgule décimale).</p>
+      </article>
+    </div>
+    <p class="note">Un atelier de démonstration (une savonnerie fictive : 8 matières, 4 produits, un petit historique) se charge en un clic pour découvrir l'outil, puis s'efface depuis les Paramètres.</p>
+  </div>
+</section>
+
+<section class="section" id="apercu" aria-labelledby="titre-apercu">
+  <div class="wrap">
+    <h2 id="titre-apercu">Aperçu des écrans</h2>
+    <p class="section-intro">Captures réelles de la version 1.0.0, avec l'atelier de démonstration. Cliquez sur une image pour l'afficher en taille réelle.</p>
+    <div class="gallery">
+      <figure class="shot shot-wide">
+        <a href="assets/apercu-production.png"><img src="assets/apercu-production.png" width="1200" height="779" loading="lazy"
+             alt="Section Production : simulation de la fabrication de 30 Savons Karité Surgras. Le tableau indique pour chaque matière le besoin, le disponible et le stock après ; le beurre de karité est en manque de 0,1 kg et la quantité maximale fabricable est de 26."></a>
+        <figcaption>Production : la simulation montre la matière qui manque avant d'enregistrer.</figcaption>
+      </figure>
+      <figure class="shot shot-wide">
+        <a href="assets/apercu-matieres.png"><img src="assets/apercu-matieres.png" width="1200" height="1154" loading="lazy"
+             alt="Section Matières premières : liste des 8 matières de la démonstration avec catégorie, stock, seuil, coût unitaire, valeur du stock et état (Stock normal, Stock bas ou Épuisé), et boutons Modifier, Ajuster le stock et Supprimer."></a>
+        <figcaption>Matières premières : stock, seuil, coût unitaire, valeur et état de chaque matière.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="assets/apercu-fiche-de-cout.png"><img src="assets/apercu-fiche-de-cout.png" width="704" height="1122" loading="lazy"
+             alt="Fiche de coût du Savon Argile Verte : détail des 7 lignes de la recette avec quantité, coût unitaire et coût de ligne, puis coût matière 0,77 euro, main-d'œuvre 0,85 euro, emballage 0,15 euro, coût de revient 1,77 euro, prix conseillé 2,94 euros, prix de vente 6,00 euros, marge brute 4,23 euros, taux de marge 239,8 %, taux de marque 70,6 %, statut Objectif atteint."></a>
+        <figcaption>Fiche de coût d'un produit : du coût de chaque ligne de recette jusqu'aux marges.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="assets/apercu-mobile.png"><img src="assets/apercu-mobile.png" width="360" height="740" loading="lazy"
+             alt="Tableau de bord affiché sur un écran de 360 pixels de large : les indicateurs s'empilent sur une colonne."></a>
+        <figcaption>Affichage sur un écran étroit (360 px).</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="installation" aria-labelledby="titre-installation">
+  <div class="wrap narrow">
+    <h2 id="titre-installation">Installation : un double-clic</h2>
+    <ol class="steps">
+      <li><strong>Téléchargez</strong> l'archive <span class="filename">atelier-stock-calc-v1.0.0.zip</span>.</li>
+      <li><strong>Extrayez-la</strong> dans un dossier que vous ne déplacerez plus (par exemple dans vos Documents).</li>
+      <li><strong>Double-cliquez sur <span class="filename">index.html</span></strong> : l'application s'ouvre dans votre navigateur. Le guide d'utilisation est fourni dans <span class="filename">README_USER.md</span>.</li>
+    </ol>
+    <h3>Configuration requise</h3>
+    <ul>
+      <li>Un navigateur récent sur ordinateur (Chrome, Edge ou Firefox).</li>
+      <li>Aucune connexion Internet, aucun compte, aucun logiciel à installer.</li>
+      <li>Vérifié à ce jour : Google Chrome sur ordinateur Windows. Les autres navigateurs et systèmes n'ont pas encore été vérifiés.</li>
+    </ul>
+    <h3>Essayer sans télécharger</h3>
+    <p>Le bouton « Essayer la démo » ouvre la même application dans votre navigateur. Cliquez ensuite sur « Charger un atelier de démonstration ». Là aussi, les données restent dans votre navigateur. Pour un usage régulier, préférez la version téléchargée.</p>
+  </div>
+</section>
+
+<section class="section" id="donnees" aria-labelledby="titre-donnees">
+  <div class="wrap narrow">
+    <h2 id="titre-donnees">Vos données</h2>
+    <ul class="checklist">
+      <li><strong>Aucune donnée envoyée.</strong> L'application n'émet aucune requête réseau : sa politique de sécurité interdit toute connexion, et les tests en navigateur n'ont relevé que des accès à ses propres fichiers locaux.</li>
+      <li><strong>Aucun compte.</strong> Rien à créer, aucune adresse e-mail demandée.</li>
+      <li><strong>Stockage uniquement dans votre navigateur</strong>, sur votre appareil. Les données ne sont pas chiffrées et sont liées à ce navigateur.</li>
+      <li><strong>Aucun cookie, aucun service tiers, aucun traceur</strong> dans l'application.</li>
+      <li><strong>Cette page non plus</strong> ne contient ni cookie, ni script, ni traceur, et ne charge aucune ressource externe (polices et images comprises).</li>
+      <li><strong>Vos sauvegardes vous appartiennent</strong> : les fichiers JSON et CSV exportés restent là où vous les enregistrez.</li>
+    </ul>
+    <!-- HÉBERGEMENT : si la page est publiée, l'hébergeur choisi peut tenir ses propres journaux techniques de connexion. À compléter par l'humain selon l'hébergeur retenu. -->
+  </div>
+</section>
+
+<section class="section section-alt" id="limites" aria-labelledby="titre-limites">
+  <div class="wrap narrow">
+    <h2 id="titre-limites">Limites connues</h2>
+    <ul>
+      <li><strong>Testé dans Chrome.</strong> Les tests automatiques ont été exécutés dans un navigateur de la famille Chromium sur ordinateur. Edge, Firefox, Safari et les mobiles n'ont pas encore été vérifiés.</li>
+      <li><strong>Données liées au navigateur.</strong> Elles peuvent être perdues si vous effacez les données de navigation, utilisez la navigation privée, changez de navigateur ou de profil, ou déplacez le dossier de l'application. <strong>Exportez régulièrement une sauvegarde JSON</strong> : c'est la seule vraie sauvegarde.</li>
+      <li>Un seul utilisateur, un seul appareil : pas de synchronisation ni de partage.</li>
+      <li>Marges théoriques : pas de TVA, de commissions, de frais fixes ni de frais de port. Valorisation au dernier coût saisi.</li>
+      <li>Pas de lots, de dates de péremption ni de numéros de série : l'outil ne répond à aucune obligation réglementaire de traçabilité.</li>
+      <li>Pas de suivi des achats, fournisseurs, clients, chiffre d'affaires ni facturation. Pas de recettes imbriquées.</li>
+      <li>Capacité : jusqu'à 1 000 matières, 1 000 produits, 30 lignes par recette et 2 000 mouvements d'historique. Le stockage du navigateur est limité à quelques mégaoctets.</li>
+      <li>Interface en français uniquement. Sur smartphone, l'affichage s'adapte, mais l'ouverture d'un fichier local dépend du navigateur : cet usage n'est pas garanti.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section cta" id="telecharger" aria-labelledby="titre-telecharger">
+  <div class="wrap narrow cta-inner">
+    <h2 id="titre-telecharger">Télécharger Atelier Stock Calc</h2>
+    <p>Version 1.0.0 · Archive ZIP contenant l'application (5 fichiers) et son guide d'utilisation.</p>
+    <p class="price-note">Prix libre : 0 € minimum, 9 € suggérés.</p>
+    <div class="actions actions-center">
+      <a class="btn btn-primary" href="downloads/atelier-stock-calc-v1.0.0.zip" download>Télécharger <span class="btn-sub">ZIP · v1.0.0</span></a>
+      <a class="btn btn-secondary" href="app/index.html">Essayer la démo</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Atelier Stock Calc 1.0.0 — application locale, sans serveur.</p>
+    <p>Auteur : Atelier Outils. Licence d'utilisation propriétaire : voir la rubrique 12 du guide inclus dans l'archive.</p>
+  </div>
+</footer>
+</body>
+</html>
